@@ -13,7 +13,7 @@ import soundfile as sf  # type: ignore[import-untyped]
 from kokoro_onnx import Kokoro  # type: ignore[import-untyped]
 
 if TYPE_CHECKING:
-    from piper import PiperVoice
+    from piper_tts import PiperVoice
 
 # Suppress internal logging to keep output clean
 logging.getLogger("kokoro_onnx").setLevel(logging.ERROR)
@@ -126,7 +126,7 @@ def get_piper(model_path: str | None = None) -> "PiperVoice":
     """Get or create the Piper (Russian) model instance."""
     global _piper_instance
     if _piper_instance is None:
-        from piper import PiperVoice  # lazy: not needed for English
+        from piper_tts import PiperVoice  # lazy: not needed for English
 
         if model_path is None:
             model_path = find_piper_model()
@@ -155,7 +155,7 @@ def generate_speech_ru(
     Returns:
         tuple: (samples, sample_rate)
     """
-    from piper import SynthesisConfig  # lazy: not needed for English
+    from piper_tts import SynthesisConfig  # lazy: not needed for English
 
     voice = get_piper()
     config = SynthesisConfig(length_scale=1.0 / speed) if speed != 1.0 else None

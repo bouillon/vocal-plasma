@@ -1,3 +1,17 @@
+vocal-plasma (0.1.4) unstable; urgency=medium
+
+  * Fix install on systems without libportaudio2 (e.g. Debian 13): drop the
+    unused sounddevice dependency, playback goes through paplay.
+    Closes GitHub issue #1
+  * kokoro-venv-setup: show the real import error; "check network" only
+    when pip install failed; the sync step runs "python -m pip" (bin/pip of
+    a rebuilt venv pointed to the deleted build dir, so sync always failed)
+  * Russian voice: import piper_tts, requires piper-tts >= 1.9 (the old
+    'piper' module is deprecated, removed in piper 2.0)
+  * DEVINSTALL.sh: install deps with uv sync, run kokoro_tts.cli
+
+ -- vlad <v@piratweb.com>  Sat, 05 Dec 2026 20:06:40 +0100
+
 vocal-plasma (0.1.3) unstable; urgency=medium
 
   * Russian TTS via Piper (ru_RU-irina-medium, offline, bundled)

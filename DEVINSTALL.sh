@@ -94,8 +94,8 @@ if [ ! -f "pyproject.toml" ]; then
 fi
 
 # 4. Install Python Libraries
-echo "📥 Adding Python dependencies (Kokoro ONNX, SoundDevice, NumPy, SciPy)..."
-uv add kokoro-onnx sounddevice numpy scipy
+echo "📥 Installing Python dependencies from pyproject.toml..."
+uv sync
 
 # 5. Download Models
 echo "⬇️ Downloading Kokoro v1.0 Model and Voices..."
@@ -113,76 +113,8 @@ else
     echo "✅ Voices file already exists ($(du -h voices-v1.0.bin | cut -f1))."
 fi
 
-# 6. Create the 'speak.py' script
-echo "📝 Creating the python playback script..."
-cat << 'EOF' > speak.py
-import sys
-import sounddevice as sd
-from kokoro_onnx import Kokoro
-import logging
-import numpy as np
-from scipy import signal
-
-# Suppress internal logging to keep output clean
-logging.getLogger("kokoro_onnx").setLevel(logging.ERROR)
-
-def main():
-    # Load model and voices
-    try:
-        kokoro = Kokoro("kokoro-v1.0.onnx", "voices-v1.0.bin")
-    except Exception as e:
-        print(f"Error loading model: {e}")
-        sys.exit(1)
-
-    # Read text from stdin (piped input)
-    try:
-        text = sys.stdin.read().strip()
-    except Exception:
-        text = ""
-
-    if not text:
-        print("No text received.")
-        return
-
-    print(f"🗣️ Speaking: {text[:50]}...")
-
-    # Generate audio
-    # Voice options: 
-    # 'af_sky' (American Female - Default)
-    # 'af_bella', 'af_nicole', 'af_sarah'
-    # 'am_michael', 'am_adam' (American Male)
-    # 'bf_emma', 'bf_isabella' (British Female)
-    # 'bm_george', 'bm_lewis' (British Male)
-    try:
-        samples, sample_rate = kokoro.create(
-            text,
-            voice="af_sky",
-            speed=1.0,
-            lang="en-us"
-        )
-
-        # Get default device sample rate
-        device_info = sd.query_devices(kind='output')
-        target_rate = int(device_info['default_samplerate'])
-        original_rate = int(sample_rate)
-
-        # Resample if needed
-        if original_rate != target_rate:
-            num_samples = int(len(samples) * target_rate / original_rate)
-            samples = signal.resample(samples, num_samples)
-            sample_rate = target_rate
-
-        # Play audio
-        sd.play(samples, samplerate=sample_rate, blocking=True)
-    except Exception as e:
-        print(f"Error generating/playing audio: {e}")
-
-if __name__ == "__main__":
-    main()
-EOF
-
-# 7. Final Instructions
-SHORTCUT_CMD="sh -c \"cd $INSTALL_DIR && wl-paste --primary | uv run python speak.py\""
+# 6. Final Instructions
+SHORTCUT_CMD="sh -c \"cd $INSTALL_DIR && wl-paste --primary | uv run -m kokoro_tts.cli\""
 
 echo ""
 echo "✅ Installation Complete!"
@@ -196,4 +128,4 @@ echo "$SHORTCUT_CMD"
 echo ""
 echo "-------------------------------------------------------"
 echo "🎉 Tip: To test it now, copy some text and run:"
-echo "   cd $INSTALL_DIR && echo \"Kokoro installation is successful.\" | uv run python speak.py"
+echo "   cd $INSTALL_DIR && echo \"Kokoro installation is successful.\" | uv run -m kokoro_tts.cli"

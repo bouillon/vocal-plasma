@@ -6,7 +6,9 @@ set -uo pipefail
 
 PREFIX="${KOKORO_PREFIX:-/opt/kokoro-tts}"
 VENV="$PREFIX/.venv"
-IMPORT_CHECK="import numpy, scipy, soundfile, sounddevice, kokoro_onnx, piper"
+IMPORT_CHECK="import numpy, scipy, soundfile, kokoro_onnx, piper_tts"
+# set when pip install fails: only then the final hint blames the network
+PIP_FAILED=""
 
 log() { echo "kokoro-venv-setup: $*"; }
 err() { echo "kokoro-venv-setup: $*" >&2; }
@@ -29,6 +31,15 @@ venv_run_version() {
 venv_imports_ok() {
     [ -x "$VENV/bin/python" ] || return 1
     "$VENV/bin/python" -c "$IMPORT_CHECK" >/dev/null 2>&1
+}
+
+# $1 python, $2 context; on failure shows the end of the traceback
+check_imports() {
+    local out
+    out=$("$1" -c "$IMPORT_CHECK" 2>&1 >/dev/null) && return 0
+    err "  imports failed $2:"
+    tail -n 3 <<<"$out" | sed 's/^/    /' >&2
+    return 1
 }
 
 # $KOKORO_PYTHON, default python3, then /usr/bin/python3.N newest first
@@ -69,13 +80,14 @@ relink_venv() {
 }
 
 # install new/missing deps into the existing venv - no full rebuild
+# python -m pip: bin/pip of a rebuilt venv still points to .venv.new.PID
 sync_venv() {
-    [ -x "$VENV/bin/pip" ] || return 1
+    [ -x "$VENV/bin/python" ] || return 1
     log "sync deps into existing venv"
-    "$VENV/bin/pip" install -e "$PREFIX" \
-        || "$VENV/bin/pip" install --ignore-requires-python -e "$PREFIX" \
-        || return 1
-    venv_imports_ok
+    "$VENV/bin/python" -m pip install -e "$PREFIX" \
+        || "$VENV/bin/python" -m pip install --ignore-requires-python -e "$PREFIX" \
+        || { PIP_FAILED=1; return 1; }
+    check_imports "$VENV/bin/python" "after sync"
 }
 
 # fresh venv; old one stays until the new one imports
@@ -93,8 +105,8 @@ rebuild_venv() {
         # second try ignores Requires-Python caps; import check below still gates
         "$new/bin/pip" install -e "$PREFIX" \
             || "$new/bin/pip" install --ignore-requires-python -e "$PREFIX" \
-            || { err "  deps failed on $ver"; rm -rf "$new"; continue; }
-        "$new/bin/python" -c "$IMPORT_CHECK" >/dev/null 2>&1 || { err "  imports failed on $ver"; rm -rf "$new"; continue; }
+            || { err "  deps failed on $ver"; PIP_FAILED=1; rm -rf "$new"; continue; }
+        check_imports "$new/bin/python" "on $ver" || { rm -rf "$new"; continue; }
 
         rm -rf "$VENV.old"
         [ -e "$VENV" ] && mv "$VENV" "$VENV.old"
@@ -137,5 +149,9 @@ fi
 
 rebuild_venv && exit 0
 
-err "failed - check network, then rerun: kokoro-venv-setup"
+if [ -n "$PIP_FAILED" ]; then
+    err "failed - check network, then rerun: kokoro-venv-setup"
+else
+    err "failed - see the errors above, then rerun: kokoro-venv-setup"
+fi
 exit 1
