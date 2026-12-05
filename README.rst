@@ -68,6 +68,17 @@ Choose from natural-sounding voices (``speak -v NAME``):
 - **British Male:** bm_george, bm_lewis
 - **Russian Female:** irina (used automatically for Russian text)
 
+Listen
+------
+
+Short demos of the voices (latest release):
+
+- `American Female - Sky <https://github.com/bouillon/vocal-plasma/releases/latest/download/vocal-plasma-demo-af_sky.mp3>`__
+- `American Male - Adam <https://github.com/bouillon/vocal-plasma/releases/latest/download/vocal-plasma-demo-am_adam.mp3>`__
+- `British Female - Emma <https://github.com/bouillon/vocal-plasma/releases/latest/download/vocal-plasma-demo-bf_emma.mp3>`__
+- `British Male - George <https://github.com/bouillon/vocal-plasma/releases/latest/download/vocal-plasma-demo-bm_george.mp3>`__
+- `Russian Female - Irina <https://github.com/bouillon/vocal-plasma/releases/latest/download/vocal-plasma-demo-irina.mp3>`__
+
 Building from Source
 --------------------
 

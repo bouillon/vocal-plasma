@@ -1,5 +1,5 @@
 #!/bin/bash
-# publish the current version as a GitHub release with the deb attached
+# publish the current version as a GitHub release with the deb and demo audio attached
 # usage: GITHUB_TOKEN=... ./release
 
 set -euo pipefail
@@ -21,6 +21,13 @@ DEB="dist/vocal-plasma_${VERSION}_all.deb"
 REPO=$(git remote get-url origin | sed -E 's#(git@github.com:|https://github.com/)##; s#\.git$##')
 
 [ -f "$DEB" ] || ./build
+
+# local steps that can fail run before anything is published
+# demo audio is always regenerated, so it cannot be stale or missing
+.venv/bin/python generate-demo.py >/dev/null
+DEMOS=(demos/vocal-plasma-demo-*.mp3)
+[ -f "${DEMOS[0]}" ] || die "no demo files generated in demos/"
+
 [ -z "$(git status --porcelain)" ] || die "uncommitted changes - commit first"
 
 DEFAULT_BRANCH=$(git ls-remote --symref origin HEAD | awk '/^ref:/{sub("refs/heads/","",$2); print $2}')
@@ -43,7 +50,7 @@ RELEASE_ID=$(echo "$RELEASE" | python3 -c "import json,sys; print(json.load(sys.
 sha256sum "$DEB" > "$DEB.sha256"
 
 # replace assets of the same name, then upload
-for f in "$DEB" "$DEB.sha256"; do
+for f in "$DEB" "$DEB.sha256" "${DEMOS[@]}"; do
     name=$(basename "$f")
     old_id=$(echo "$RELEASE" | python3 -c "
 import json,sys
